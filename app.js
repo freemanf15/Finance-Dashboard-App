@@ -204,7 +204,7 @@ function settings(){
  '<div class="payGrid">'+field('base','Base pay',plan.base,true)+field('bah','BAH',plan.bah,true)+'</div>'+
  '<div class="row"><b>Additional income</b><i></i><button type="button" id="addIncome">'+icon('plus')+' Add income</button></div>'+
  '<small>For a raise or promotion, enter only the monthly increase. Both months are included.</small>'+
- '<div id="sources"></div><div class="row" id="payPreview"><label>Income in<select id="payMonth">'+options(m)+'</select></label><i></i><output id="payTotal"></output></div>'+
+ '<div id="sources"></div><div class="row" id="payPreview"><label>Income in<select id="payMonth">'+options(m)+'</select></label><i></i><strong aria-live="polite" id="payTotal"></strong></div>'+
  field('goal','Spending target',plan.target)+check('on','On base',plan.on)+'<div id="housing"><label>BAH stops in<select id="move">'+options(plan.move)+'</select></label><p>Also drop these bills to $0 while on base</p>'+plan.bills.map((b,i)=>b.cat==='Housing'||b.drop?check('drop'+i,b.name,b.drop):'').join('')+'</div>',()=>{
  const sources=collect()
  if(!validIncome({version:2,sources}))return $('error').textContent='Check the amounts and months for each source.'
