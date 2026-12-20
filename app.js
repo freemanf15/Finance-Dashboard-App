@@ -193,12 +193,16 @@ function chart(){
  })
  // Paint the three reference lines after every filled area and the month cursor.
  const tracks=['bills','income','target']
+ const shared=year.flatMap((v,i)=>i&&v.income===v.bills&&year[i-1].income===year[i-1].bills?
+  ['<rect x="'+X(i-1)+'" width="'+(X(i)-X(i-1))+'" height="'+(h+5)+'"/>']:[])
+ if(shared.length)svg+='<clipPath id="sharedPay">'+shared.join('')+'</clipPath>'
  for(const c of tracks){
   const d=c==='target'?'M'+L+' '+Y(plan.target)+'H'+(w-R):'M'+path(year.map(v=>v[c]))
   svg+='<g class="track '+c+'" style="--beam:var(--'+c+')" fill="none" stroke-linecap="round"'+(c==='target'?' stroke-dasharray="8 8"':'')+'>'+
    '<path d="'+d+'" stroke="#06101d" stroke-width="6" opacity=".8"/>'+
    '<path class="beam" d="'+d+'" stroke="var(--beam)" stroke-width="3.8"/>'+
    '<path d="'+d+'" stroke="white" stroke-opacity=".85" stroke-width="1.1"/></g>'
+  if(c==='income'&&shared.length)svg+='<path clip-path="url(#sharedPay)" d="'+d+'" fill="none" stroke="var(--bills)" stroke-width="4" stroke-dasharray="6 6"/>'
  }
  year.forEach((v,i)=>{
   for(const c of ['income','bills'])svg+='<circle cx="'+X(i)+'" cy="'+Y(v[c])+'" r="'+(i===m?5:2.6)+'" fill="'+(i===m?'white':'var(--panel)')+'" stroke="var(--'+c+')" stroke-width="2"/>'
@@ -222,7 +226,7 @@ function chart(){
  el.onpointermove=e=>{
  const j=idx(e),d=year[j]
  tip.hidden=false;tip.style.left=Math.max(0,Math.min(w-185,X(j)-90))+'px'
- tip.innerHTML='<b>'+names[j]+'</b><br>Income '+money(d.income)+'<br>Bills '+money(d.bills)+d.values.map((v,i)=>v?'<br>'+cats[i]+' '+money(v):'').join('')
+ tip.innerHTML='<b>'+names[j]+'</b><br>Income '+money(d.income)+'<br>Bills '+money(d.bills)+'<br>Target '+money(plan.target)+d.values.map((v,i)=>v?'<br><span style="color:'+color(i)+'">■</span> '+cats[i]+' '+money(v):'').join('')
  }
  el.onpointerleave=()=>tip.hidden=true
 }
