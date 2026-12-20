@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id), key='bills.plan.2027.v1'
 const names='January February March April May June July August September October November December'.split(' ')
 const cats=['Housing','Cards','Transport','Services','Loans','Food','Other']
-const defaultHues=[259,188,325,92,221,46,4]
+const defaultHues=defaultGels.map(g=>gels[g][1])
 const neon=h=>'hsl('+h+',100%,63%)'
 const validHues=h=>Array.isArray(h)&&h.length===cats.length&&h.every(v=>Number.isInteger(v)&&v>=0&&v<360)
 const symbol=['home','credit-card','car','bolt','wallet','shopping-cart','receipt']
@@ -28,6 +28,7 @@ function validIncome(p){
 }
 const extraIncome=(sources,j)=>sources.reduce((sum,s)=>sum+(s.start<=j&&j<=s.end?s.amount:0),0)
 function valid(p){
+ if(p.gels!==undefined&&(!validHues(p.gels)||p.gels.some(g=>g>=gels.length)))return false
  if(p.hues!==undefined&&!validHues(p.hues))return false
  return validIncome(p)&&[p.base,p.bah].every(v=>v===null||validMoney(v))&&validMoney(p.target)&&typeof p.on==='boolean'&&month(p.move)&&Array.isArray(p.bills)&&p.bills.length<=1000&&p.bills.every(b=>
  typeof b.name==='string'&&b.name.trim()&&b.name.length<=100&&typeof b.note==='string'&&b.note.length<=300&&cats.includes(b.cat)&&typeof b.drop==='boolean'&&(b.amount===null||validMoney(b.amount))&&Array.isArray(b.changes)&&b.changes.length<=12&&b.changes.every((c,i,a)=>month(c.m)&&validMoney(c.value)&&c.value<(i?a[i-1].value:b.amount)&&(!i||c.m>a[i-1].m)))
@@ -66,7 +67,7 @@ function save(){
  dialog.close();render();window.syncPlan?.()
 }
 function render(){
- ;(plan.hues??defaultHues).forEach((h,i)=>document.documentElement.style.setProperty('--c'+i,neon(h)))
+ ;(plan.hues??defaultHues).forEach((h,i)=>applyGel(i,(plan.gels??defaultGels)[i],h))
  year=names.map((_,j)=>project(j))
  const d=year[m],wait=year.slice(m).findIndex(v=>v.bills<plan.target&&!v.missing)
  $('month').value=m;$('prev').disabled=!m;$('next').disabled=m===11
@@ -83,15 +84,16 @@ function render(){
  ].map(([n,l,v,f,c])=>'<section><div class="row">'+icon(n)+l+'</div><strong class="'+c+'">'+v+'</strong><small>'+f+'</small></section>').join('')
  $('when').textContent=names[m]
  $('target').innerHTML=icon('target')+money(plan.target).replace(/\.00$/,'')
- let angle=0,parts=[],slices=[],rows=''
+ let angle=0,parts=[],slices=[],layers='',rows=''
  d.values.forEach((v,i)=>{if(!v)return
  let end=angle+v/d.bills*360
  const share=100*v/d.bills
  slices.push({end,name:cats[i],percent:share<0.1?'<0.1%':Number(share.toFixed(1))+'%'})
+ layers+='<span class="gelArc" style="background-image:var(--tile'+i+');mask-image:conic-gradient(transparent 0 '+angle+'deg,black '+angle+'deg '+end+'deg,transparent '+end+'deg)"></span>'
  parts.push(color(i)+' '+angle+'deg '+end+'deg');angle=end
- rows+='<div class="row"><button class="swatch" aria-label="Change '+cats[i]+' color" style="--tone:'+color(i)+'" onclick="pickHue('+i+')"></button>'+cats[i]+'<i></i><b>'+money(v)+'</b></div>'
+ rows+='<div class="row"><button class="swatch" aria-label="Change '+cats[i]+' color" style="--tile:var(--tile'+i+');--tone:'+color(i)+'" onclick="pickHue('+i+')"></button>'+cats[i]+'<i></i><b>'+money(v)+'</b></div>'
  })
- $('mix').innerHTML='<div class="ring" style="background:conic-gradient('+(parts.join(',')||'var(--edge),var(--edge)')+')"><div><small>Of income</small><strong>'+(d.income?Math.round(100*d.bills/d.income)+'%':'—')+'</strong></div></div><div class="parts">'+(rows||'No bills this month')+'</div>'
+ $('mix').innerHTML='<div class="ring" style="background:conic-gradient('+(parts.join(',')||'var(--edge),var(--edge)')+')"><div><small>Of income</small><strong>'+(d.income?Math.round(100*d.bills/d.income)+'%':'—')+'</strong></div>'+layers+'</div><div class="parts">'+(rows||'No bills this month')+'</div>'
  if(slices.length)bindBreakdown(slices)
  $('timeline').innerHTML=year.map((v,j)=>'<button aria-pressed="'+(j===m)+'" onclick="choose('+j+')"><b>'+names[j]+(v.missing?' *':'')+'</b><span>Income <b>'+money(v.income)+'</b></span><span>Bills <b>'+money(v.bills)+'</b></span><span class="'+(v.net<0?'bad':'good')+'">'+(v.net<0?'Short':'Left')+' <b>'+money(Math.abs(v.net))+'</b></span></button>').join('')
  $('list').innerHTML=plan.bills.map((b,i)=>{
@@ -103,26 +105,33 @@ function render(){
 
 function pickHue(index){
  const hues=[...(plan.hues??defaultHues)]
+ const finishes=[...(plan.gels??defaultGels)]
+ let finish=finishes[index]
  const presets=Array.from({length:24},(_,i)=>i*15)
  modal(cats[index]+' color',
   '<div class="toneSample"><span>'+cats[index]+'</span><b id="angle"></b></div>'+
+  '<div class="finishes">'+gels.map(([name,h],g)=>'<button type="button" style="--tone:'+gelTone(g,h)+';--tile:url('+gelTiles[g]+')">'+name+'</button>').join('')+'</div>'+
   '<div class="palette">'+presets.map(h=>'<button type="button" class="swatch" aria-label="Hue '+h+' degrees" style="--tone:'+neon(h)+'"></button>').join('')+'</div>'+
   '<label>Fine-tune hue<input id="hue" type="range" min="0" max="359" value="'+hues[index]+'"></label>'+
   '<button type="button" id="defaultHue">Restore '+cats[index]+' default</button>',
-  ()=>{hues[index]=+$('hue').value;plan.hues=hues;save()},'Save color')
+  ()=>{hues[index]=+$('hue').value;plan.hues=hues;finishes[index]=finish;plan.gels=finishes;save()},'Save color')
  const slider=$('hue'),buttons=form.querySelectorAll('.swatch')
+ const tiles=form.querySelectorAll('.finishes button')
+ tiles.forEach((b,g)=>b.onclick=()=>{finish=g;preview(gels[g][1])})
  function preview(h){
   slider.value=h
-  form.style.setProperty('--tone',neon(h))
-  document.documentElement.style.setProperty('--c'+index,neon(h))
+  form.style.setProperty('--tone',gelTone(finish,h))
+  form.style.setProperty('--tile','url('+gelTiles[finish]+')')
+  tiles.forEach((b,g)=>b.setAttribute('aria-pressed',g===finish))
+  applyGel(index,finish,h)
   $('angle').textContent=h+'°'
   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',presets[i]===h))
  }
  buttons.forEach((b,i)=>b.onclick=()=>preview(presets[i]))
  slider.oninput=()=>preview(+slider.value)
- $('defaultHue').onclick=()=>preview(defaultHues[index])
+ $('defaultHue').onclick=()=>{finish=defaultGels[index];preview(defaultHues[index])}
  dialog.addEventListener('close',()=>{
-  document.documentElement.style.setProperty('--c'+index,neon((plan.hues??defaultHues)[index]))
+  applyGel(index,(plan.gels??defaultGels)[index],(plan.hues??defaultHues)[index])
  },{once:true})
  preview(hues[index])
 }
@@ -178,10 +187,12 @@ function chart(){
  const high=year.map((d,i)=>low[i]+d.values[k])
  if(high.some((v,i)=>v!==low[i])){
   const band='M'+path(high)+' L'+path(low,true)+' Z'
+  const finish=(plan.gels??defaultGels)[k]
+  svg+='<pattern id="texture'+k+'" patternUnits="userSpaceOnUse" width="144" height="72"><image href="'+gelTiles[finish]+'" width="144" height="72"/></pattern>'
   svg+='<linearGradient id="g'+k+'" x2="0" y2="1" style="--tone:'+color(k)+'">'+
    '<stop stop-color="var(--tone)" stop-opacity=".94"/><stop offset=".16" stop-color="var(--tone)" stop-opacity=".67"/>'+
-   '<stop offset=".62" stop-color="var(--tone)" stop-opacity=".24"/><stop offset="1" stop-color="var(--tone)" stop-opacity=".42"/></linearGradient>'+
-   '<path fill="url(#g'+k+')" d="'+band+'"/><path fill="url(#sheen)" d="'+band+'"/>'+
+   '<stop offset=".62" stop-color="var(--tone)" stop-opacity=".19"/><stop offset="1" stop-color="var(--tone)" stop-opacity=".42"/></linearGradient>'+
+   '<path fill="url(#g'+k+')" d="'+band+'"/><path fill="url(#texture'+k+')" opacity=".39" d="'+band+'"/><path fill="url(#sheen)" d="'+band+'"/>'+
    '<path d="M'+path(high)+'" fill="none" stroke="'+color(k)+'" stroke-width="1.5"/>'
  }
  low=high
