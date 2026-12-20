@@ -10,8 +10,22 @@ const money=n=>n===null?'Unset':usd.format(n/100), color=i=>'var(--c'+i+')'
 let plan=initial,m=new Date().getFullYear()===2027?new Date().getMonth():0,storageError=false
 const validMoney=n=>Number.isSafeInteger(n)&&n>=0&&n<=999999999
 const month=n=>Number.isInteger(n)&&n>=0&&n<12
+const incomeTypes=['Raise','Promotion','Second job','Overtime','Bonus','Allowance','Rental','Other']
+function incomeSources(p){
+ if(p.version===2)return p.sources
+ return [
+  {type:'Raise',amount:p.raise,start:0,end:11},
+  {type:'Promotion',amount:p.promo,start:3,end:11}
+ ]
+}
+function validIncome(p){
+ if(p.version===1)return validMoney(p.raise)&&validMoney(p.promo)
+ return p.version===2&&Array.isArray(p.sources)&&p.sources.length<=1000&&p.sources.every(s=>
+  s&&incomeTypes.includes(s.type)&&validMoney(s.amount)&&month(s.start)&&month(s.end)&&s.start<=s.end)
+}
+const extraIncome=(sources,j)=>sources.reduce((sum,s)=>sum+(s.start<=j&&j<=s.end?s.amount:0),0)
 function valid(p){
- return p.version===1&&[p.base,p.bah].every(v=>v===null||validMoney(v))&&[p.raise,p.promo,p.target].every(validMoney)&&typeof p.on==='boolean'&&month(p.move)&&Array.isArray(p.bills)&&p.bills.length<=1000&&p.bills.every(b=>
+ return validIncome(p)&&[p.base,p.bah].every(v=>v===null||validMoney(v))&&validMoney(p.target)&&typeof p.on==='boolean'&&month(p.move)&&Array.isArray(p.bills)&&p.bills.length<=1000&&p.bills.every(b=>
  typeof b.name==='string'&&b.name.trim()&&b.name.length<=100&&typeof b.note==='string'&&b.note.length<=300&&cats.includes(b.cat)&&typeof b.drop==='boolean'&&(b.amount===null||validMoney(b.amount))&&Array.isArray(b.changes)&&b.changes.length<=12&&b.changes.every((c,i,a)=>month(c.m)&&validMoney(c.value)&&c.value<(i?a[i-1].value:b.amount)&&(!i||c.m>a[i-1].m)))
 }
 try{let v=localStorage.getItem(key);if(v){let p=JSON.parse(v);if(!valid(p))throw Error();plan=p}}catch{storageError=true}
@@ -26,7 +40,7 @@ function project(j){
   values[cats.indexOf(b.cat)]+=v??0
   saved+=(b.amount??0)-(v??0)
  }
- const income=(plan.base??0)+plan.raise+(j>=3?plan.promo:0)+(moved(j)?0:plan.bah??0)
+ const income=(plan.base??0)+extraIncome(incomeSources(plan),j)+(moved(j)?0:plan.bah??0)
  const bills=values.reduce((a,b)=>a+b,0)
  return {values,saved,missing,income,bills,net:income-bills}
 }
@@ -185,12 +199,66 @@ function review(){
  })
 }
 function settings(){
- modal('Income & target','<p>Monthly USD amounts. Enter base pay before the raise, promotion and BAH. The raise, promotion and target start as estimates.</p>'+field('base','Base take-home',plan.base)+field('raise','January raise · $100–200',plan.raise)+field('promo','April promotion · $500–600',plan.promo)+field('bah','Housing allowance (BAH)',plan.bah,true)+field('goal','Spending target',plan.target)+check('on','On base',plan.on)+'<div id="housing"><label>BAH stops in<select id="move">'+options(plan.move)+'</select></label><p>Also drop these bills to $0 while on base</p>'+plan.bills.map((b,i)=>b.cat==='Housing'||b.drop?check('drop'+i,b.name,b.drop):'').join('')+'</div>',()=>{
- for(const k of ['base','raise','promo','bah'])plan[k]=read(k)
+ modal('Income & target',
+ '<small>Enter monthly take-home pay before BAH and any increases listed below.</small>'+
+ '<div class="payGrid">'+field('base','Base pay',plan.base,true)+field('bah','BAH',plan.bah,true)+'</div>'+
+ '<div class="row"><b>Additional income</b><i></i><button type="button" id="addIncome">'+icon('plus')+' Add income</button></div>'+
+ '<small>For a raise or promotion, enter only the monthly increase. Both months are included.</small>'+
+ '<div id="sources"></div><div class="row" id="payPreview"><label>Income in<select id="payMonth">'+options(m)+'</select></label><i></i><output id="payTotal"></output></div>'+
+ field('goal','Spending target',plan.target)+check('on','On base',plan.on)+'<div id="housing"><label>BAH stops in<select id="move">'+options(plan.move)+'</select></label><p>Also drop these bills to $0 while on base</p>'+plan.bills.map((b,i)=>b.cat==='Housing'||b.drop?check('drop'+i,b.name,b.drop):'').join('')+'</div>',()=>{
+ const sources=collect()
+ if(!validIncome({version:2,sources}))return $('error').textContent='Check the amounts and months for each source.'
+ plan.version=2;plan.sources=sources
+ delete plan.raise;delete plan.promo
+ for(const k of ['base','bah'])plan[k]=read(k)
  plan.target=read('goal');plan.on=$('on').checked;plan.move=+$('move').value
  plan.bills.forEach((b,i)=>b.drop=!!$('drop'+i)?.checked);save()
  })
  $('on').onchange=()=>$('housing').hidden=!$('on').checked;$('on').onchange()
+ const list=$('sources')
+ function collect(){
+  return Array.from(list.children,row=>({
+   type:row.querySelector('.payType').value,amount:read(row.querySelector('input').id),
+   start:+row.querySelector('.payStart').value,end:+row.querySelector('.payEnd').value
+  }))
+ }
+ function preview(){
+  const j=+$('payMonth').value
+  const bah=$('on').checked&&j>=+$('move').value?0:read('bah')??0
+  $('payTotal').textContent=money((read('base')??0)+bah+extraIncome(collect(),j))
+ }
+ let serial=0
+ function appendSource(s){
+  const row=document.createElement('div')
+  row.className='payGrid paySource'
+  row.innerHTML='<label>Category<select class="payType">'+incomeTypes.map(type=>'<option'+(type===s.type?' selected':'')+'>'+type+'</option>').join('')+'</select></label>'+
+   field('payAmount'+serial++,'Monthly',s.amount)+
+   '<label>Starts in<select class="payStart">'+options(s.start)+'</select></label>'+
+   '<label>Through<select class="payEnd">'+options(s.end)+'</select></label>'+
+   '<button type="button" aria-label="Remove income">'+icon('trash')+'</button>'
+  const start=row.querySelector('.payStart'),end=row.querySelector('.payEnd')
+  function limit(){
+   if(+end.value<+start.value)end.value=start.value
+   for(const opt of end.options)opt.disabled=+opt.value<+start.value
+  }
+  start.onchange=limit;limit()
+  row.querySelector('button').onclick=()=>{row.remove();preview()}
+  list.append(row)
+  return row
+ }
+ incomeSources(plan).forEach(appendSource)
+ $('addIncome').onclick=()=>{
+  const row=appendSource({type:'Raise',amount:null,start:m,end:11})
+  row.querySelector('select').focus({preventScroll:true})
+  row.scrollIntoView({block:'nearest'})
+ }
+ form.addEventListener('input',preview)
+ form.addEventListener('change',preview)
+ dialog.addEventListener('close',()=>{
+  form.removeEventListener('input',preview)
+  form.removeEventListener('change',preview)
+ },{once:true})
+ preview()
 }
 function edit(i){
  const b=plan.bills[i]||{name:'',note:'',amount:null,cat:'Other',drop:false,changes:[]}
