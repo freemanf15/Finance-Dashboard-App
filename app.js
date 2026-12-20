@@ -64,19 +64,53 @@ function render(){
  ].map(([n,l,v,f,c])=>'<section><div class="row">'+icon(n)+l+'</div><strong class="'+c+'">'+v+'</strong><small>'+f+'</small></section>').join('')
  $('when').textContent=names[m]
  $('target').innerHTML=icon('target')+money(plan.target).replace(/\.00$/,'')
- let angle=0,parts=[],rows=''
+ let angle=0,parts=[],slices=[],rows=''
  d.values.forEach((v,i)=>{if(!v)return
  let end=angle+v/d.bills*360
+ const share=100*v/d.bills
+ slices.push({end,name:cats[i],percent:share<0.1?'<0.1%':Number(share.toFixed(1))+'%'})
  parts.push(color(i)+' '+angle+'deg '+end+'deg');angle=end
  rows+='<div class="row"><em style="background:'+color(i)+'"></em>'+cats[i]+'<i></i><b>'+money(v)+'</b></div>'
  })
  $('mix').innerHTML='<div class="ring" style="background:conic-gradient('+(parts.join(',')||'var(--edge),var(--edge)')+')"><div><small>Of income</small><strong>'+(d.income?Math.round(100*d.bills/d.income)+'%':'—')+'</strong></div></div><div class="parts">'+(rows||'No bills this month')+'</div>'
+ if(slices.length)bindBreakdown(slices)
  $('timeline').innerHTML=year.map((v,j)=>'<button aria-pressed="'+(j===m)+'" onclick="choose('+j+')"><b>'+names[j]+(v.missing?' *':'')+'</b><span>Income <b>'+money(v.income)+'</b></span><span>Bills <b>'+money(v.bills)+'</b></span><span class="'+(v.net<0?'bad':'good')+'">'+(v.net<0?'Short':'Left')+' <b>'+money(Math.abs(v.net))+'</b></span></button>').join('')
  $('list').innerHTML=plan.bills.map((b,i)=>{
  const k=cats.indexOf(b.cat),v=price(b,m),c=active(b,m),locked=moved(m)&&b.drop
  return '<div class="bill"><button class="name" onclick="edit('+i+')"><span style="color:'+color(k)+'">'+icon(symbol[k])+'</span><div>'+esc(b.name)+'<small>'+b.cat+(b.note?' · '+esc(b.note):'')+'</small></div></button><button class="amount" onclick="edit('+i+')">'+money(v)+' '+icon('pencil')+'</button><div class="actions">'+(locked?'<button onclick="settings()">On base</button>':['Keep','Reduce','Cut'].map((a,j)=>'<button aria-pressed="'+(j===(c?c.value?1:2:0))+'" onclick="action('+i+','+j+')">'+a+'</button>').join(''))+'</div><button aria-label="Delete '+esc(b.name)+'" onclick="removeBill('+i+')">'+icon('trash')+'</button>'+(b.changes.length?'<small class="schedule">'+b.changes.map(x=>names[x.m]+' → '+money(x.value)).join(' · ')+'</small>':'')+'</div>'
  }).join('')
  chart()
+}
+
+function bindBreakdown(slices){
+ const ring=$('mix').querySelector('.ring'),center=ring.firstElementChild
+ const label=center.querySelector('small'),value=center.querySelector('strong')
+ const summary={name:label.textContent,percent:value.textContent}
+ let active=summary
+ function show(slice=summary){
+  if(active===slice)return
+  active=slice
+  label.textContent=slice.name
+  value.textContent=slice.percent
+ }
+ function inspect(e){
+  const rect=ring.getBoundingClientRect()
+  const x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2
+  const radius=Math.hypot(x,y)
+  if(radius<center.offsetWidth/2||radius>rect.width/2)return show()
+  // CSS conic gradients start at twelve o'clock and proceed clockwise.
+  const degrees=(Math.atan2(x,-y)*180/Math.PI+360)%360
+  show(slices.find(slice=>degrees<slice.end))
+ }
+ ring.onpointermove=e=>{if(e.pointerType!=='touch')inspect(e)}
+ ring.onpointerleave=e=>{if(e.pointerType!=='touch')show()}
+ ring.onclick=inspect
+ $('mix').querySelectorAll('.parts .row').forEach((row,i)=>{
+  row.tabIndex=0
+  row.onfocus=row.onmouseenter=()=>show(slices[i])
+  row.onblur=row.onmouseleave=()=>show()
+  row.onclick=()=>show(slices[i])
+ })
 }
 
 function chart(){
