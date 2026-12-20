@@ -142,3 +142,8 @@ p:empty,[hidden]{display:none}
 }
 @media(max-width:380px){.year{display:none}#mix{display:block}.ring{margin:12px auto}#stats section{padding:10px}.picker>*{padding:0 5px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.tools{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.tools button{color:var(--accent);font-size:14px;padding:10px 14px}
+#release{text-align:center;color:var(--muted);font-size:13px;min-height:52px;padding:10px 0 calc(24px + env(safe-area-inset-bottom))}
+#sync[data-warn]{color:var(--target)}

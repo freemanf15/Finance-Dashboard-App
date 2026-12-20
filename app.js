@@ -45,7 +45,7 @@ $('prev').onclick=()=>choose(m-1);$('next').onclick=()=>choose(m+1)
 for(const id of ['left','right'])$(id).onclick=()=>$('timeline').scrollBy({left:(id==='left'?-1:1)*$('timeline').clientWidth*.85,behavior:'smooth'})
 function save(){
  if(!storageError)try{localStorage.setItem(key,JSON.stringify(plan))}catch{storageError=true}
- dialog.close();render()
+ dialog.close();render();window.syncPlan?.()
 }
 function render(){
  year=names.map((_,j)=>project(j))
@@ -183,7 +183,7 @@ function action(i,a){
  },a===1?'Apply reduction':'Apply cut')
 }
 function backup(){
- modal('Data & backups','<p>Saved only in this browser. Clearing site data removes your plan. Keep your JSON file private.</p><button type="button" id="export">'+icon('download')+' Export JSON</button><button type="button" onclick="$(\'file\').click()">'+icon('upload')+' Import JSON</button>')
+ modal('Data & backups','<p>Saved in this browser. Sync shares edits with your connected account. Clearing site data removes your plan. Keep your JSON file private.</p><button type="button" id="export">'+icon('download')+' Export JSON</button><button type="button" onclick="$(\'file\').click()">'+icon('upload')+' Import JSON</button>')
  $('export').onclick=()=>{
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(plan,null,2)],{type:'application/json'}));a.download='Bills-2027.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
  }
@@ -194,13 +194,10 @@ $('file').onchange=async e=>{
  if(f.size>4000000)throw Error()
  const p=JSON.parse(await f.text())
  if(!valid(p))throw Error()
- modal('Replace this plan?','<p>Import '+p.bills.length+' bills and all income settings from '+esc(f.name)+'? Export your current plan first if you want to keep it.</p>',()=>{plan=p;storageError=false;save()},'Replace plan')
+ modal('Replace this plan and sync changes?','<p>Import '+p.bills.length+' bills and all income settings from '+esc(f.name)+'? Export your current plan first if you want to keep it.</p>',()=>{plan=p;storageError=false;save()},'Replace plan')
  }catch{$('error').textContent='Invalid 2027 tracker JSON. Your plan is unchanged.'}
 }
 $('data').onclick=backup;$('settings').onclick=$('target').onclick=settings
 $('add').onclick=()=>edit(plan.bills.length)
 choose(m)
 new ResizeObserver(chart).observe($('chart'))
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{$('save').textContent='Offline setup failed. Reopen online to retry.'})
-
-
