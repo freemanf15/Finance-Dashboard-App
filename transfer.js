@@ -77,7 +77,10 @@
    video.srcObject=null
    document.removeEventListener('visibilitychange',hide)
   }
-  function hide(){if(document.hidden){stop();if(live())dialog.close()}}
+  function hide(){if(document.hidden){
+   stop();video.hidden=true
+   status.textContent='Camera paused. Reopen the scanner to resume or choose a QR image.'
+  }}
   document.addEventListener('visibilitychange',hide)
   dialog.addEventListener('close',stop,{once:true})
   try{
@@ -144,6 +147,6 @@
    video.srcObject=stream;await video.play()
    status.textContent='Keep the entire code in view.'
    tick()
-  }catch{video.hidden=true;status.textContent='Camera unavailable. Allow camera access or choose a QR image.'}
+  }catch{stop();video.hidden=true;status.textContent='Camera unavailable. Allow camera access or choose a QR image.'}
  }
 })()

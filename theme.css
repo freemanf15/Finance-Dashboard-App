@@ -151,7 +151,7 @@ p:empty,[hidden]{display:none}
 #qrImage,#qrCamera{width:100%;max-width:100%;display:block;margin:auto;border-radius:8px}
 #qrImage{image-rendering:pixelated;max-width:min(100%,52vh)}
 #qrCamera{max-height:45vh;background:var(--bg)}
-#qrCamera[hidden]{display:none}
+#qrCamera[hidden],#qrRestore[hidden],#qrFile[hidden]{display:none}
 #qrSteps{justify-content:space-between}
 #form:has(#qrImage,#qrCamera){grid-template-columns:minmax(0,1fr)}
 #qrStatus{color:var(--accent);text-align:center}
