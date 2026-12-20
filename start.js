@@ -1,0 +1,1 @@
+const initial={"version":1,"base":null,"raise":0,"promo":0,"bah":null,"on":false,"move":3,"target":500000,"bills":[]}

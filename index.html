@@ -1,0 +1,15 @@
+﻿<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1016"><title>Bills & Spending Tracker · 2027</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon180.png"><link rel="icon" href="icon192.png"><link rel="stylesheet" href="theme.css"></head>
+<body><header><div class="wrap row"><img src="icon192.png" width="40" alt=""><strong>Bills & Spending <span>Tracker</span></strong><b class="year">2027</b><i></i><button id="data" aria-label="Data and backups"></button><button id="settings" aria-label="Income and target"></button></div></header>
+<main class="wrap">
+<div class="row title"><h1>Overview</h1><i></i><div class="row picker"><button id="prev" aria-label="Previous month"></button><select id="month" aria-label="Selected month"></select><button id="next" aria-label="Next month"></button></div></div>
+<div id="warning" role="status"></div><div id="stats"></div>
+<div class="charts"><section><div class="row"><h2>Spending outlook</h2><i></i><button id="target"></button></div>
+<div class="legend"><span>Income</span><span>Bills</span><span>Target</span></div>
+<div id="chart"></div></section><section><div class="row"><h2>Bill breakdown</h2><i></i><small id="when"></small></div><div id="mix"></div></section></div>
+<div class="row heading"><h2>Monthly timeline</h2><i></i><button id="left" aria-label="Scroll earlier"></button><button id="right" aria-label="Scroll later"></button></div><div id="timeline"></div>
+<section id="ledger"><div class="row"><h2>Monthly bills</h2><i></i><button class="primary" id="add"></button></div><div id="list"></div></section>
+<footer id="save"></footer></main>
+<dialog><form id="form"></form></dialog><input hidden id="file" type="file" accept=".json,application/json">
+<script src="icons.js"></script><script src="start.js"></script><script src="app.js"></script></body></html>
