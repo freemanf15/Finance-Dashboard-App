@@ -47,7 +47,10 @@
     qr.addData(['BILLS27',id,index,count,data.slice(index*chunk,(index+1)*chunk)].join(':'),'Byte')
     qr.make()
     const canvas=$('qrImage'),ctx=canvas.getContext('2d'),n=qr.getModuleCount()
-    canvas.width=canvas.height=(n+8)*6
+    const modules=n+8
+    const scale=Math.max(3,Math.min(6,Math.floor(Math.min(form.clientWidth,innerHeight*0.65)/modules)))
+    canvas.style.width=modules*scale+'px'
+    canvas.width=canvas.height=modules*6
     ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height)
     ctx.fillStyle='black'
     for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(qr.isDark(y,x))ctx.fillRect((x+4)*6,(y+4)*6,6,6)

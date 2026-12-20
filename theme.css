@@ -149,7 +149,8 @@ p:empty,[hidden]{display:none}
 #sync[data-warn]{color:var(--target)}
 
 #qrImage,#qrCamera{width:100%;max-width:100%;display:block;margin:auto;border-radius:8px}
-#qrImage{image-rendering:pixelated;max-width:min(100%,52vh)}
+dialog:has(#qrImage){width:min(600px,96%)}
+#qrImage{image-rendering:pixelated;max-width:100%}
 #qrCamera{max-height:45vh;background:var(--bg)}
 #qrCamera[hidden],#qrRestore[hidden],#qrFile[hidden]{display:none}
 #qrSteps{justify-content:space-between}
