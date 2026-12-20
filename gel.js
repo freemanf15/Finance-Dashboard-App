@@ -92,9 +92,13 @@ const gelTiles=gels.map((_,index)=>{
    case 8:
     for(let i=0;i<4;i++)for(let j=0;j<2;j++){
      ctx.save();ctx.translate(i*48+j*24,j*48)
-     for(let r=5;r<=22;r+=5){
-      ctx.rotate(.42);line('M'+r+' 0a'+r+' '+r*.6+' 0 1 1 -1 -1',.52,1.15)
+     ctx.rotate((i+j)*.7)
+     let swirl='M4 0'
+     for(let k=1;k<=180;k++){
+      const a=k*.1,r=4+k*.094
+      swirl+='L'+r*Math.cos(a)+' '+r*Math.sin(a)
      }
+     line(swirl,.68,1.3)
      line('M0 -6L1 -1L5 0L1 1L0 6L-1 1L-5 0L-1 -1Z',.94,1,true)
      ctx.restore()
     }
