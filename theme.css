@@ -147,3 +147,11 @@ p:empty,[hidden]{display:none}
 .tools button{color:var(--accent);font-size:14px;padding:10px 14px}
 #release{text-align:center;color:var(--muted);font-size:13px;min-height:52px;padding:10px 0 calc(24px + env(safe-area-inset-bottom))}
 #sync[data-warn]{color:var(--target)}
+
+#qrImage,#qrCamera{width:100%;max-width:100%;display:block;margin:auto;border-radius:8px}
+#qrImage{image-rendering:pixelated;max-width:min(100%,52vh)}
+#qrCamera{max-height:45vh;background:var(--bg)}
+#qrCamera[hidden]{display:none}
+#qrSteps{justify-content:space-between}
+#form:has(#qrImage,#qrCamera){grid-template-columns:minmax(0,1fr)}
+#qrStatus{color:var(--accent);text-align:center}
