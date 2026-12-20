@@ -2,7 +2,7 @@
  --bg:#080b10;--panel:#101720;--fg:#f4f8ff;--muted:#a1b0c1;--edge:#ffffff1a;
  --glass:#151b24bc;--light:#ffffff08;--shadow:#0005;--shade:#02060bba;
  --accent:#47deff;--blue:#1dbafa;--halo:#00bfff18;--shine:#00cbff50;
- --income:#60edc2;--target:#ffca80;--bad:#ff8796;
+ --income:#24ff94;--bills:#239aff;--target:#ff931c;--bad:#ff8796;
  --c0:#786dff;--c1:#a892ff;--c2:#418ae9;--c3:#37bab3;--c4:#387bff;--c5:#27d8fc;--c6:#f598bc;
  color-scheme:dark
 }
@@ -52,23 +52,37 @@ small{display:block;font-size:12px;font-weight:550}
 .charts section{display:flex;flex-direction:column}
 .legend{display:flex;gap:22px;font-size:12px;margin:12px 0}
 .legend span{display:flex;align-items:center;gap:7px}
-.legend span:before{content:'';width:20px;border-top:3px solid var(--income)}
-.legend span:nth-child(2):before{border-color:var(--accent)}
-.legend span:last-child:before{border-top:2px dashed var(--target)}
+.legend span{--beam:var(--income)}
+.legend span:before{content:'';width:20px;border-top:3px solid var(--beam);filter:drop-shadow(0 0 4px var(--beam))}
+.legend span:nth-child(2){--beam:var(--bills)}
+.legend span:last-child{--beam:var(--target)}
+.legend span:last-child:before{border-top-style:dashed}
 #target{font-size:13px;min-height:34px}
 #chart{position:relative;min-height:240px;flex:1;cursor:crosshair}
 #chart>svg{position:absolute;inset:0;overflow:visible}
 text{fill:var(--muted);font-size:11px}
-.glow{filter:drop-shadow(0 0 5px var(--shine))}
+.beam{filter:drop-shadow(0 0 2px var(--beam)) drop-shadow(0 0 5px var(--beam))}
 output{position:absolute;top:6px;pointer-events:none;background:var(--panel);padding:12px;border-radius:10px;border:1px solid var(--edge);font-size:12px;line-height:1.7;box-shadow:0 6px 25px var(--shadow)}
 #mix{margin:auto 0}
 .ring,.ring div{display:grid;place-content:center;border-radius:50%;text-align:center}
 .ring{width:154px;height:154px;margin:18px auto;box-shadow:0 0 25px var(--halo)}
 .ring div{width:122px;height:122px;background:var(--panel)}
 .ring strong{font-size:27px}
-.parts .row{padding:5px 0;font-size:13px}
+.ring{position:relative;isolation:isolate}
+.ring:before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 50%,transparent 55%,#04092555 56%,#fff1 61%,#fff5 65%,transparent 68%),linear-gradient(135deg,#fff5,transparent 42%,#0002 65%,#fff3);box-shadow:inset 0 1px 2px #fffa,inset 0 -2px 4px #01052699;pointer-events:none}
+.ring div{position:relative;box-shadow:0 0 0 1px #fff5,0 1px 6px #01042180,inset 0 0 14px #0005}
+.parts .row{padding:0;font-size:13px}
 .parts b{color:var(--fg)}
-em{width:10px;height:10px;border-radius:3px}
+.swatch{padding:0;border:0;background:none;width:32px;min-height:32px;flex:none}
+.swatch:before,.toneSample:before{content:"";width:17px;height:17px;border-radius:5px;background:linear-gradient(150deg,#fffa,transparent 44%,#020c3926 65%,#fff5),var(--tone);box-shadow:inset 0 1px 1px #fffd,inset 0 -1px 2px #04082066,0 0 10px color-mix(in srgb,var(--tone) 42%,transparent)}
+.swatch:hover:before,.swatch[aria-pressed=true]:before{outline:2px solid white;outline-offset:2px}
+.palette{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.palette .swatch{width:100%;min-height:43px}
+.palette .swatch:before{width:32px;height:32px;border-radius:9px}
+.toneSample{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--edge);border-radius:12px;background:linear-gradient(115deg,color-mix(in srgb,var(--tone) 20%,transparent),transparent)}
+.toneSample b{margin-left:auto;color:var(--tone)}
+#hue{appearance:none;padding:0;cursor:pointer;border:none;background:linear-gradient(90deg,#ff4242,#ffff42,#42ff42,#42ffff,#4242ff,#ff42ff,#ff4242) center/100% 12px no-repeat}
+#hue::-webkit-slider-thumb{appearance:none;width:24px;height:24px;border-radius:50%;border:3px solid white;background:var(--tone);box-shadow:0 0 6px black}
 .heading{margin:24px 0 12px}
 .heading button{padding:0 9px}
 #timeline{position:relative;display:flex;gap:12px;overflow:auto;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:var(--edge) transparent;padding-bottom:12px}

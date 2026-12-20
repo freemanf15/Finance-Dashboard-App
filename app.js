@@ -2,6 +2,9 @@
 const $=id=>document.getElementById(id), key='bills.plan.2027.v1'
 const names='January February March April May June July August September October November December'.split(' ')
 const cats=['Housing','Cards','Transport','Services','Loans','Food','Other']
+const defaultHues=[259,188,325,92,221,46,4]
+const neon=h=>'hsl('+h+',100%,63%)'
+const validHues=h=>Array.isArray(h)&&h.length===cats.length&&h.every(v=>Number.isInteger(v)&&v>=0&&v<360)
 const symbol=['home','credit-card','car','bolt','wallet','shopping-cart','receipt']
 const icon=n=>'<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none">'+icons[n]+'</svg>'
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
@@ -25,6 +28,7 @@ function validIncome(p){
 }
 const extraIncome=(sources,j)=>sources.reduce((sum,s)=>sum+(s.start<=j&&j<=s.end?s.amount:0),0)
 function valid(p){
+ if(p.hues!==undefined&&!validHues(p.hues))return false
  return validIncome(p)&&[p.base,p.bah].every(v=>v===null||validMoney(v))&&validMoney(p.target)&&typeof p.on==='boolean'&&month(p.move)&&Array.isArray(p.bills)&&p.bills.length<=1000&&p.bills.every(b=>
  typeof b.name==='string'&&b.name.trim()&&b.name.length<=100&&typeof b.note==='string'&&b.note.length<=300&&cats.includes(b.cat)&&typeof b.drop==='boolean'&&(b.amount===null||validMoney(b.amount))&&Array.isArray(b.changes)&&b.changes.length<=12&&b.changes.every((c,i,a)=>month(c.m)&&validMoney(c.value)&&c.value<(i?a[i-1].value:b.amount)&&(!i||c.m>a[i-1].m)))
 }
@@ -62,6 +66,7 @@ function save(){
  dialog.close();render();window.syncPlan?.()
 }
 function render(){
+ ;(plan.hues??defaultHues).forEach((h,i)=>document.documentElement.style.setProperty('--c'+i,neon(h)))
  year=names.map((_,j)=>project(j))
  const d=year[m],wait=year.slice(m).findIndex(v=>v.bills<plan.target&&!v.missing)
  $('month').value=m;$('prev').disabled=!m;$('next').disabled=m===11
@@ -84,7 +89,7 @@ function render(){
  const share=100*v/d.bills
  slices.push({end,name:cats[i],percent:share<0.1?'<0.1%':Number(share.toFixed(1))+'%'})
  parts.push(color(i)+' '+angle+'deg '+end+'deg');angle=end
- rows+='<div class="row"><em style="background:'+color(i)+'"></em>'+cats[i]+'<i></i><b>'+money(v)+'</b></div>'
+ rows+='<div class="row"><button class="swatch" aria-label="Change '+cats[i]+' color" style="--tone:'+color(i)+'" onclick="pickHue('+i+')"></button>'+cats[i]+'<i></i><b>'+money(v)+'</b></div>'
  })
  $('mix').innerHTML='<div class="ring" style="background:conic-gradient('+(parts.join(',')||'var(--edge),var(--edge)')+')"><div><small>Of income</small><strong>'+(d.income?Math.round(100*d.bills/d.income)+'%':'—')+'</strong></div></div><div class="parts">'+(rows||'No bills this month')+'</div>'
  if(slices.length)bindBreakdown(slices)
@@ -94,6 +99,32 @@ function render(){
  return '<div class="bill"><button class="name" onclick="edit('+i+')"><span style="color:'+color(k)+'">'+icon(symbol[k])+'</span><div>'+esc(b.name)+'<small>'+b.cat+(b.note?' · '+esc(b.note):'')+'</small></div></button><button class="amount" onclick="edit('+i+')">'+money(v)+' '+icon('pencil')+'</button><div class="actions">'+(locked?'<button onclick="settings()">On base</button>':['Keep','Reduce','Cut'].map((a,j)=>'<button aria-pressed="'+(j===(c?c.value?1:2:0))+'" onclick="action('+i+','+j+')">'+a+'</button>').join(''))+'</div><button aria-label="Delete '+esc(b.name)+'" onclick="removeBill('+i+')">'+icon('trash')+'</button>'+(b.changes.length?'<small class="schedule">'+b.changes.map(x=>names[x.m]+' → '+money(x.value)).join(' · ')+'</small>':'')+'</div>'
  }).join('')
  chart()
+}
+
+function pickHue(index){
+ const hues=[...(plan.hues??defaultHues)]
+ const presets=Array.from({length:24},(_,i)=>i*15)
+ modal(cats[index]+' color',
+  '<div class="toneSample"><span>'+cats[index]+'</span><b id="angle"></b></div>'+
+  '<div class="palette">'+presets.map(h=>'<button type="button" class="swatch" aria-label="Hue '+h+' degrees" style="--tone:'+neon(h)+'"></button>').join('')+'</div>'+
+  '<label>Fine-tune hue<input id="hue" type="range" min="0" max="359" value="'+hues[index]+'"></label>'+
+  '<button type="button" id="defaultHue">Restore '+cats[index]+' default</button>',
+  ()=>{hues[index]=+$('hue').value;plan.hues=hues;save()},'Save color')
+ const slider=$('hue'),buttons=form.querySelectorAll('.swatch')
+ function preview(h){
+  slider.value=h
+  form.style.setProperty('--tone',neon(h))
+  document.documentElement.style.setProperty('--c'+index,neon(h))
+  $('angle').textContent=h+'°'
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',presets[i]===h))
+ }
+ buttons.forEach((b,i)=>b.onclick=()=>preview(presets[i]))
+ slider.oninput=()=>preview(+slider.value)
+ $('defaultHue').onclick=()=>preview(defaultHues[index])
+ dialog.addEventListener('close',()=>{
+  document.documentElement.style.setProperty('--c'+index,neon((plan.hues??defaultHues)[index]))
+ },{once:true})
+ preview(hues[index])
 }
 
 function bindBreakdown(slices){
@@ -145,14 +176,32 @@ function chart(){
  let low=year.map(()=>0)
  cats.forEach((_,k)=>{
  const high=year.map((d,i)=>low[i]+d.values[k])
- if(high.some((v,i)=>v!==low[i]))svg+='<linearGradient id="g'+k+'" x2="0" y2="1"><stop stop-color="'+color(k)+'" stop-opacity=".85"/><stop offset="100%" stop-color="'+color(k)+'" stop-opacity=".14"/></linearGradient><path fill="url(#g'+k+')" d="M'+path(high)+' L'+path(low,true)+' Z"/><path d="M'+path(high)+'" fill="none" stroke="'+color(k)+'" stroke-width="2"/>'
+ if(high.some((v,i)=>v!==low[i])){
+  const band='M'+path(high)+' L'+path(low,true)+' Z'
+  svg+='<linearGradient id="g'+k+'" x2="0" y2="1" style="--tone:'+color(k)+'">'+
+   '<stop stop-color="var(--tone)" stop-opacity=".94"/><stop offset=".16" stop-color="var(--tone)" stop-opacity=".67"/>'+
+   '<stop offset=".62" stop-color="var(--tone)" stop-opacity=".24"/><stop offset="1" stop-color="var(--tone)" stop-opacity=".42"/></linearGradient>'+
+   '<path fill="url(#g'+k+')" d="'+band+'"/><path fill="url(#sheen)" d="'+band+'"/>'+
+   '<path d="M'+path(high)+'" fill="none" stroke="'+color(k)+'" stroke-width="1.5"/>'
+ }
  low=high
  })
- svg+='<path stroke="var(--target)" stroke-width="1.6" stroke-dasharray="6 6" d="M'+L+' '+Y(plan.target)+'H'+(w-R)+'"/><path fill="none" stroke="var(--income)" stroke-width="2.5" class="glow" d="M'+path(year.map(d=>d.income))+'"/>'
+ svg+='<linearGradient id="sheen" x1="0" y1="0" x2=".9" y2=".35"><stop stop-color="white" stop-opacity=".02"/><stop offset=".35" stop-color="white" stop-opacity=".15"/><stop offset=".47" stop-color="white" stop-opacity=".02"/><stop offset="1" stop-color="white" stop-opacity=".07"/></linearGradient>'
  svg+='<path stroke="var(--accent)" opacity=".5" d="M'+X(m)+' 5V'+h+'"/>'
  names.forEach((n,i)=>{
  svg+='<text text-anchor="middle" x="'+X(i)+'" y="'+(h+23)+'" style="fill:'+(m===i?'var(--accent)':'var(--muted)')+'">'+n.slice(0,w<450?1:3)+'</text>'
- for(const [v,c] of [[year[i].income,'income'],[year[i].bills,'accent']])svg+='<circle cx="'+X(i)+'" cy="'+Y(v)+'" r="'+(i===m?5:2.7)+'" fill="var(--panel)" stroke="var(--'+c+')" stroke-width="2"/>'
+ })
+ // Paint the three reference lines after every filled area and the month cursor.
+ const tracks=['bills','income','target']
+ for(const c of tracks){
+  const d=c==='target'?'M'+L+' '+Y(plan.target)+'H'+(w-R):'M'+path(year.map(v=>v[c]))
+  svg+='<g class="track '+c+'" style="--beam:var(--'+c+')" fill="none" stroke-linecap="round"'+(c==='target'?' stroke-dasharray="8 8"':'')+'>'+
+   '<path d="'+d+'" stroke="#06101d" stroke-width="6" opacity=".8"/>'+
+   '<path class="beam" d="'+d+'" stroke="var(--beam)" stroke-width="3.8"/>'+
+   '<path d="'+d+'" stroke="white" stroke-opacity=".85" stroke-width="1.1"/></g>'
+ }
+ year.forEach((v,i)=>{
+  for(const c of ['income','bills'])svg+='<circle cx="'+X(i)+'" cy="'+Y(v[c])+'" r="'+(i===m?5:2.6)+'" fill="'+(i===m?'white':'var(--panel)')+'" stroke="var(--'+c+')" stroke-width="2"/>'
  })
   const old=Array.from(el.querySelectorAll('path')).map(p=>p.getAttribute('d'))
  el.innerHTML=svg+'</svg><output hidden></output>'
