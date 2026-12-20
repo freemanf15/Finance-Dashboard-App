@@ -84,16 +84,15 @@ function render(){
  ].map(([n,l,v,f,c])=>'<section><div class="row">'+icon(n)+l+'</div><strong class="'+c+'">'+v+'</strong><small>'+f+'</small></section>').join('')
  $('when').textContent=names[m]
  $('target').innerHTML=icon('target')+money(plan.target).replace(/\.00$/,'')
- let angle=0,parts=[],slices=[],layers='',rows=''
+ let angle=0,parts=[],slices=[],rows=''
  d.values.forEach((v,i)=>{if(!v)return
  let end=angle+v/d.bills*360
  const share=100*v/d.bills
  slices.push({end,name:cats[i],percent:share<0.1?'<0.1%':Number(share.toFixed(1))+'%'})
- layers+='<span class="gelArc" style="background-image:var(--tile'+i+');mask-image:conic-gradient(transparent 0 '+angle+'deg,black '+angle+'deg '+end+'deg,transparent '+end+'deg)"></span>'
  parts.push(color(i)+' '+angle+'deg '+end+'deg');angle=end
- rows+='<div class="row"><button class="swatch" aria-label="Change '+cats[i]+' color" style="--tile:var(--tile'+i+');--tone:'+color(i)+'" onclick="pickHue('+i+')"></button>'+cats[i]+'<i></i><b>'+money(v)+'</b></div>'
+ rows+='<div class="row"><button class="swatch" aria-label="Change '+cats[i]+' color" style="--tone:'+color(i)+'" onclick="pickHue('+i+')"></button>'+cats[i]+'<i></i><b>'+money(v)+'</b></div>'
  })
- $('mix').innerHTML='<div class="ring" style="background:conic-gradient('+(parts.join(',')||'var(--edge),var(--edge)')+')"><div><small>Of income</small><strong>'+(d.income?Math.round(100*d.bills/d.income)+'%':'—')+'</strong></div>'+layers+'</div><div class="parts">'+(rows||'No bills this month')+'</div>'
+ $('mix').innerHTML='<div class="ring" style="background:conic-gradient('+(parts.join(',')||'var(--edge),var(--edge)')+')"><div><small>Of income</small><strong>'+(d.income?Math.round(100*d.bills/d.income)+'%':'—')+'</strong></div></div><div class="parts">'+(rows||'No bills this month')+'</div>'
  if(slices.length)bindBreakdown(slices)
  $('timeline').innerHTML=year.map((v,j)=>'<button aria-pressed="'+(j===m)+'" onclick="choose('+j+')"><b>'+names[j]+(v.missing?' *':'')+'</b><span>Income <b>'+money(v.income)+'</b></span><span>Bills <b>'+money(v.bills)+'</b></span><span class="'+(v.net<0?'bad':'good')+'">'+(v.net<0?'Short':'Left')+' <b>'+money(Math.abs(v.net))+'</b></span></button>').join('')
  $('list').innerHTML=plan.bills.map((b,i)=>{
@@ -110,7 +109,7 @@ function pickHue(index){
  const presets=Array.from({length:24},(_,i)=>i*15)
  modal(cats[index]+' color',
   '<div class="toneSample"><span>'+cats[index]+'</span><b id="angle"></b></div>'+
-  '<div class="finishes">'+gels.map(([name,h],g)=>'<button type="button" style="--tone:'+gelTone(g,h)+';--tile:url('+gelTiles[g]+')">'+name+'</button>').join('')+'</div>'+
+  '<div class="finishes">'+gels.map(([name,h],g)=>'<button type="button" style="--tone:'+gelTone(g,h)+'">'+name+'</button>').join('')+'</div>'+
   '<div class="palette">'+presets.map(h=>'<button type="button" class="swatch" aria-label="Hue '+h+' degrees" style="--tone:'+neon(h)+'"></button>').join('')+'</div>'+
   '<label>Fine-tune hue<input id="hue" type="range" min="0" max="359" value="'+hues[index]+'"></label>'+
   '<button type="button" id="defaultHue">Restore '+cats[index]+' default</button>',
@@ -121,7 +120,6 @@ function pickHue(index){
  function preview(h){
   slider.value=h
   form.style.setProperty('--tone',gelTone(finish,h))
-  form.style.setProperty('--tile','url('+gelTiles[finish]+')')
   tiles.forEach((b,g)=>b.setAttribute('aria-pressed',g===finish))
   applyGel(index,finish,h)
   $('angle').textContent=h+'°'
@@ -187,12 +185,10 @@ function chart(){
  const high=year.map((d,i)=>low[i]+d.values[k])
  if(high.some((v,i)=>v!==low[i])){
   const band='M'+path(high)+' L'+path(low,true)+' Z'
-  const finish=(plan.gels??defaultGels)[k]
-  svg+='<pattern id="texture'+k+'" patternUnits="userSpaceOnUse" width="144" height="72"><image href="'+gelTiles[finish]+'" width="144" height="72"/></pattern>'
   svg+='<linearGradient id="g'+k+'" x2="0" y2="1" style="--tone:'+color(k)+'">'+
    '<stop stop-color="var(--tone)" stop-opacity=".94"/><stop offset=".16" stop-color="var(--tone)" stop-opacity=".67"/>'+
    '<stop offset=".62" stop-color="var(--tone)" stop-opacity=".19"/><stop offset="1" stop-color="var(--tone)" stop-opacity=".42"/></linearGradient>'+
-   '<path fill="url(#g'+k+')" d="'+band+'"/><path fill="url(#texture'+k+')" opacity=".39" d="'+band+'"/><path fill="url(#sheen)" d="'+band+'"/>'+
+   '<path fill="url(#g'+k+')" d="'+band+'"/><path fill="url(#sheen)" d="'+band+'"/>'+
    '<path d="M'+path(high)+'" fill="none" stroke="'+color(k)+'" stroke-width="1.5"/>'
  }
  low=high
