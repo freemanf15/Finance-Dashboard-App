@@ -11,6 +11,12 @@
  const metaKey=key+'.sync.'+config.url, table='finance_plans_2027'
  const encode=p=>JSON.stringify(p,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v)
  let user, channel, busy=false, conflict, again=false
+ addEventListener('storage',e=>{
+  if(e.key!==key||!e.newValue)return
+  if(dialog.open){storageError=true;status('Another tab changed the plan · reload',true);return}
+  const next=JSON.parse(e.newValue)
+  if(valid(next)){plan=next;render();sync()}
+ })
  const read=()=>JSON.parse(localStorage.getItem(metaKey)||'null')
  const record=(revision,base)=>localStorage.setItem(metaKey,JSON.stringify({owner:user.id,revision,base}))
  function adopt(row){
@@ -35,7 +41,8 @@
    if(meta&&meta.owner!==user.id)return status('Account mismatch',true)
    const result=await client.from(table).select('revision,plan').eq('owner',user.id)
    if(result.error)throw result.error
-   if(dialog.open)return
+   if(dialog.open||storageError)return
+   if(JSON.stringify(read())!==JSON.stringify(meta)){again=true;return}
    const row=result.data[0], local=encode(plan)
    if(row&&!valid(row.plan))throw Error()
    if(row&&local===encode(row.plan))return adopt(row)
@@ -84,6 +91,7 @@
  button.onclick=()=>{
   if(!user)return login()
   if(busy)return status('Syncing…')
+  if(storageError)return status('Export and reload',true)
   const row=conflict?.row
   const describe=p=>p.bills.length+' bills · target '+money(p.target)
   modal('Plan sync','<p>'+esc(user.email)+' · '+esc(button.textContent)+'</p>'+
@@ -102,6 +110,9 @@
   $('logout').onclick=async()=>{const {error}=await client.auth.signOut({scope:'local'});if(!error){connect(null);dialog.close()}else $('error').textContent=error.message}
  }
  window.syncPlan=sync
+ client.auth.onAuthStateChange?.((event,session)=>{
+  if(user&&user.id!==session?.user.id)location.reload()
+ })
  addEventListener('online',sync);addEventListener('offline',sync)
  document.addEventListener('visibilitychange',sync)
  dialog.addEventListener('close',sync)
